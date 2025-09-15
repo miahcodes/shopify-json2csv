@@ -1,0 +1,13 @@
+# No external dependencies required
+# This script uses only Python standard library modules:
+# - json
+# - csv
+# - os
+# - re
+# - urllib.request
+# - urllib.parse
+# - urllib.error
+# - sys
+# - datetime
+
+# Python 3.6+ is required

@@ -1,0 +1,76 @@
+{
+  "products": [
+    {
+      "id": 1001,
+      "title": "Classic T-Shirt",
+      "handle": "classic-t-shirt",
+      "body_html": "<p>A comfortable classic t-shirt made from 100% organic cotton.</p>",
+      "vendor": "Example Brand",
+      "product_type": "T-Shirts",
+      "tags": ["clothing", "cotton", "organic", "basics"],
+      "published_at": "2025-01-15T10:00:00Z",
+      "created_at": "2025-01-15T10:00:00Z",
+      "updated_at": "2025-01-15T10:00:00Z",
+      "options": [
+        {
+          "name": "Size",
+          "position": 1,
+          "values": ["S", "M", "L", "XL"]
+        },
+        {
+          "name": "Color",
+          "position": 2,
+          "values": ["Black", "White", "Navy"]
+        }
+      ],
+      "variants": [
+        {
+          "id": 1,
+          "title": "S / Black",
+          "option1": "S",
+          "option2": "Black",
+          "option3": null,
+          "sku": "TS-BLK-S",
+          "price": "19.99",
+          "compare_at_price": "24.99",
+          "available": true,
+          "grams": 150,
+          "requires_shipping": true,
+          "taxable": true,
+          "position": 1
+        },
+        {
+          "id": 2,
+          "title": "M / Black",
+          "option1": "M",
+          "option2": "Black",
+          "option3": null,
+          "sku": "TS-BLK-M",
+          "price": "19.99",
+          "compare_at_price": "24.99",
+          "available": true,
+          "grams": 160,
+          "requires_shipping": true,
+          "taxable": true,
+          "position": 2
+        }
+      ],
+      "images": [
+        {
+          "id": 1,
+          "src": "https://example.com/images/tshirt-black-front.jpg",
+          "position": 1,
+          "width": 1000,
+          "height": 1000
+        },
+        {
+          "id": 2,
+          "src": "https://example.com/images/tshirt-black-back.jpg",
+          "position": 2,
+          "width": 1000,
+          "height": 1000
+        }
+      ]
+    }
+  ]
+}
