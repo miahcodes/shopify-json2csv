@@ -9,7 +9,8 @@ A powerful Python script that converts JSON product data into Shopify-compatible
 ## ✨ Features
 
 - 📁 **Local File Support**: Convert JSON files from your filesystem
-- 🌐 **URL Support**: Fetch and convert JSON data directly from APIs
+- 🌐 **Smart URL Support**: Automatically detects and converts collection URLs to API endpoints
+- 🔗 **Collection URL Detection**: Paste any Shopify collection page URL - auto-converts to `/products.json`
 - 🔢 **Auto-increment Filenames**: Prevents overwrites with smart numbering
 - 🛡️ **Robust Error Handling**: Graceful handling of network issues and invalid data
 - 📊 **Comprehensive Mapping**: Full support for variants, images, and product options
@@ -28,7 +29,10 @@ A powerful Python script that converts JSON product data into Shopify-compatible
 # Convert local JSON file (auto-generates output filename)
 python3 convert_to_shopify_csv.py products.json
 
-# Convert from URL
+# Convert from collection URL (auto-detects and adds /products.json)
+python3 convert_to_shopify_csv.py "https://store.com/collections/shoes"
+
+# Convert from direct API URL
 python3 convert_to_shopify_csv.py "https://api.example.com/products.json"
 
 # Specify custom output filename
@@ -68,12 +72,22 @@ python3 convert_to_shopify_csv.py /path/to/products.json
 
 #### URLs
 ```bash
-# Basic URL
+# Collection page URL (auto-converts to /products.json)
+python3 convert_to_shopify_csv.py "https://www.superkicks.in/collections/footwear"
+
+# Collection with pagination
+python3 convert_to_shopify_csv.py "https://store.com/collections/new-arrivals?page=2"
+
+# Direct products.json API endpoint
 python3 convert_to_shopify_csv.py "https://api.store.com/products.json"
 
 # URL with query parameters (must be quoted in terminal)
 python3 convert_to_shopify_csv.py "https://api.store.com/products.json?page=1&limit=50"
 ```
+
+**Smart URL Detection**: The script automatically detects Shopify collection URLs and appends `/products.json` to fetch the product data. Supported patterns:
+- `/collections/` - Standard Shopify collections
+- `/products` - Product listing pages
 
 ### Auto-increment Feature
 
@@ -145,6 +159,24 @@ The script generates a CSV with the following Shopify-standard columns:
 
 ## 🔧 Advanced Features
 
+### Smart Collection URL Detection
+
+The script intelligently detects Shopify collection URLs and automatically converts them to the appropriate API endpoint:
+
+```python
+# Input: https://store.com/collections/shoes
+# Converts to: https://store.com/collections/shoes/products.json
+
+# Input: https://store.com/collections/new?page=2
+# Converts to: https://store.com/collections/new/products.json?page=2
+```
+
+This feature works with:
+- Standard Shopify collection URLs (`/collections/`)
+- Alternative collection formats (`/collection/`)
+- Product listing pages (`/products`)
+- Preserves all query parameters for pagination and filtering
+
 ### Error Handling
 
 The script includes comprehensive error handling for:
@@ -152,6 +184,7 @@ The script includes comprehensive error handling for:
 - Network timeouts and HTTP errors
 - Invalid URL formats
 - Missing required fields
+- 404 errors with automatic fallback attempts
 
 ### Performance
 
@@ -163,11 +196,14 @@ The script includes comprehensive error handling for:
 
 ### Example 1: E-commerce API Integration
 ```bash
-# Fetch products from Shopify store
+# Fetch products from Shopify collection page (auto-converts URL)
+python3 convert_to_shopify_csv.py "https://store.myshopify.com/collections/best-sellers"
+
+# Fetch directly from products.json endpoint
 python3 convert_to_shopify_csv.py "https://store.myshopify.com/products.json"
 
-# Fetch from WooCommerce REST API
-python3 convert_to_shopify_csv.py "https://store.com/wp-json/wc/v3/products"
+# Fetch from paginated collection
+python3 convert_to_shopify_csv.py "https://store.com/collections/new-arrivals?page=3"
 ```
 
 ### Example 2: Batch Processing
@@ -180,10 +216,15 @@ done
 
 ### Example 3: Pagination Support
 ```bash
-# Process multiple pages from API
+# Process multiple pages from a Shopify collection
 for page in {1..10}; do
-    python3 convert_to_shopify_csv.py "https://api.store.com/products?page=$page" "products_page_${page}.csv"
+    python3 convert_to_shopify_csv.py "https://store.com/collections/all?page=$page" "products_page_${page}.csv"
 done
+
+# The script automatically converts to:
+# https://store.com/collections/all/products.json?page=1
+# https://store.com/collections/all/products.json?page=2
+# etc.
 ```
 
 ## 🐛 Troubleshooting

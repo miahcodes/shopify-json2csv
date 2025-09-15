@@ -16,18 +16,86 @@ def is_url(string):
     """Check if string is a URL"""
     return string.startswith(('http://', 'https://'))
 
-def load_products_from_url(url):
+def normalize_collection_url(url):
+    """Normalize collection URLs to include products.json endpoint"""
+    # Parse the URL
+    parsed = urlparse(url)
+    path = parsed.path.rstrip('/')
+
+    # Check if it already ends with .json
+    if path.endswith('.json'):
+        return url
+
+    # Check if it's a Shopify collection URL pattern
+    collection_patterns = [
+        '/collections/',
+        '/collection/',
+        '/products'
+    ]
+
+    # If it matches a collection pattern, append products.json
+    for pattern in collection_patterns:
+        if pattern in path.lower():
+            # Build the new URL with products.json
+            if parsed.query:
+                # Preserve query parameters
+                new_url = f"{parsed.scheme}://{parsed.netloc}{path}/products.json?{parsed.query}"
+            else:
+                new_url = f"{parsed.scheme}://{parsed.netloc}{path}/products.json"
+
+            print(f"🔄 Detected collection URL, converting to: {new_url}")
+            return new_url
+
+    # For other URLs, try to detect if it's a base domain
+    if path == '' or path == '/':
+        # Try common endpoints
+        new_url = f"{parsed.scheme}://{parsed.netloc}/products.json"
+        print(f"🔄 Attempting to fetch products from: {new_url}")
+        return new_url
+
+    # Return original URL if no pattern matches
+    return url
+
+def load_products_from_url(url, retry_with_pagination=True):
     """Load products from a URL"""
+    # Normalize collection URLs
+    normalized_url = normalize_collection_url(url)
+
     try:
-        print(f"📥 Fetching data from URL: {url}")
-        with urlopen(url) as response:
+        print(f"📥 Fetching data from URL: {normalized_url}")
+        with urlopen(normalized_url) as response:
             content = response.read().decode('utf-8')
             if not content.strip():
                 print(f"Error: URL returned empty content")
                 return []
             data = json.loads(content)
-            return data.get('products', [])
+            products = data.get('products', [])
+
+            # Check if we should try pagination
+            if retry_with_pagination and len(products) == 0 and '?' not in normalized_url:
+                # Try with page parameter
+                print(f"🔄 No products found, trying with pagination...")
+                paginated_url = f"{normalized_url}?page=1"
+                return load_products_from_url(paginated_url, retry_with_pagination=False)
+
+            return products
     except HTTPError as e:
+        if e.code == 404 and retry_with_pagination:
+            # Try alternative endpoints
+            print(f"⚠️  404 error, trying alternative endpoints...")
+
+            # Try without products.json if it was added
+            if normalized_url.endswith('/products.json'):
+                alt_url = normalized_url.replace('/products.json', '.json')
+                print(f"🔄 Trying: {alt_url}")
+                try:
+                    with urlopen(alt_url) as response:
+                        content = response.read().decode('utf-8')
+                        data = json.loads(content)
+                        return data.get('products', [])
+                except:
+                    pass
+
         print(f"Error: HTTP error {e.code}: {e.reason}")
         return []
     except URLError as e:
@@ -227,9 +295,13 @@ def main():
         print("  python3 convert_to_shopify_csv.py [input] [output.csv]")
         print("\n  Where [input] can be:")
         print("    - A JSON file: products.json")
-        print("    - A URL: https://api.example.com/products")
+        print("    - A products API URL: https://api.example.com/products.json")
+        print("    - A collection URL: https://store.com/collections/shoes")
+        print("         (automatically converts to /products.json endpoint)")
         print("\n  If [output.csv] is omitted, auto-generates filename")
         print("  If output file exists, auto-increments (e.g., output_1.csv, output_2.csv)")
+        print("\n  💡 Tip: For URLs with query params, use quotes:")
+        print("     python3 convert_to_shopify_csv.py \"https://store.com/collections/new?page=1\"")
 
     if len(sys.argv) > 2:
         output_file = sys.argv[2]
