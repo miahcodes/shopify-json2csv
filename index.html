@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product to Shopify CSV Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #5B3FF9;
+            --secondary-color: #7C5CFF;
+            --accent-color: #FF6B6B;
+            --success-color: #4CAF50;
+            --warning-color: #FFA726;
+            --error-color: #EF5350;
+            --dark-bg: #1A1A2E;
+            --card-bg: #16213E;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B8BCC8;
+            --border-color: #2A2A4A;
+            --hover-bg: #1F2937;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1A1A2E 0%, #16213E 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .main-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .input-section {
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .url-input {
+            flex: 1;
+            min-width: 250px;
+            padding: 1rem;
+            background: var(--dark-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(91, 63, 249, 0.1);
+        }
+
+        .url-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(91, 63, 249, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .status-section {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: var(--dark-bg);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary-color);
+            display: none;
+        }
+
+        .status-section.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        .status-title {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .status-message {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .status-section.success {
+            border-left-color: var(--success-color);
+        }
+
+        .status-section.error {
+            border-left-color: var(--error-color);
+        }
+
+        .status-section.loading {
+            border-left-color: var(--warning-color);
+        }
+
+        .product-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .download-section {
+            margin-top: 2rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, rgba(91, 63, 249, 0.1), rgba(124, 92, 255, 0.1));
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+        }
+
+        .download-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .instructions {
+            background: var(--dark-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .instructions h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .instructions ol {
+            padding-left: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .instructions li {
+            margin-bottom: 0.5rem;
+            line-height: 1.6;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .main-card {
+                padding: 1.5rem;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .url-input {
+                width: 100%;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .product-info {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Product to Shopify CSV Converter</h1>
+            <p class="subtitle">Convert product JSON data to Shopify-compatible CSV format</p>
+        </header>
+
+        <div class="main-card">
+            <div class="input-section">
+                <div class="input-group">
+                    <input
+                        type="text"
+                        class="url-input"
+                        id="urlInput"
+                        placeholder="Enter product URL (e.g., https://www.superkicks.in/collections/new-arrivals)"
+                    >
+                    <button class="btn btn-primary" id="fetchBtn" onclick="fetchProducts()">
+                        <span id="fetchBtnText">Fetch Products</span>
+                        <span class="loader" id="loader" style="display: none;"></span>
+                    </button>
+                </div>
+                <small style="color: var(--text-secondary);">
+                    Supported formats: .json URLs or domains (will append /products.json automatically)
+                </small>
+            </div>
+
+            <div class="status-section" id="statusSection">
+                <h3 class="status-title" id="statusTitle">Status</h3>
+                <div class="status-message" id="statusMessage"></div>
+                <div class="product-info" id="productInfo"></div>
+            </div>
+
+            <div class="download-section" id="downloadSection">
+                <h3 style="margin-bottom: 1rem;">CSV Generated Successfully!</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    Your Shopify CSV file is ready for download
+                </p>
+                <button class="btn btn-success" id="downloadBtn" onclick="downloadCSV()">
+                    <svg class="icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                    </svg>
+                    Download CSV
+                </button>
+            </div>
+
+            <div class="instructions">
+                <h3>How to use:</h3>
+                <ol>
+                    <li>Enter the URL of your products JSON endpoint (example: https://www.superkicks.in/collections/new-arrivals)</li>
+                    <li>The URL will be automatically normalized (adds /products.json if needed)</li>
+                    <li>Click "Fetch Products" to retrieve the data</li>
+                    <li>The products will be converted to Shopify CSV format</li>
+                    <li>Download the CSV file and import it to your Shopify store</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let csvContent = '';
+        let productsData = [];
+
+        function normalizeUrl(url) {
+            // Remove leading/trailing whitespace
+            url = url.trim();
+
+            // Add https:// if no protocol specified
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                url = 'https://' + url;
+            }
+
+            // If URL doesn't end with .json, add /products.json
+            if (!url.endsWith('.json')) {
+                // Remove trailing slash if present
+                url = url.replace(/\/$/, '');
+                url += '/products.json';
+            }
+
+            return url;
+        }
+
+        function showStatus(type, title, message, productInfo = null) {
+            const statusSection = document.getElementById('statusSection');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusMessage = document.getElementById('statusMessage');
+            const productInfoDiv = document.getElementById('productInfo');
+
+            statusSection.className = `status-section active ${type}`;
+            statusTitle.textContent = title;
+            statusMessage.textContent = message;
+
+            if (productInfo) {
+                productInfoDiv.innerHTML = productInfo;
+            } else {
+                productInfoDiv.innerHTML = '';
+            }
+        }
+
+        function formatTags(tags) {
+            if (!tags || tags.length === 0) return '';
+            if (Array.isArray(tags)) {
+                return tags.join(', ');
+            }
+            return tags;
+        }
+
+        function determineStatus(publishedAt) {
+            return publishedAt ? 'active' : 'draft';
+        }
+
+        function convertToShopifyCSV(products) {
+            const headers = [
+                'Handle', 'Title', 'Body (HTML)', 'Vendor', 'Product Category', 'Type', 'Tags', 'Published',
+                'Option1 Name', 'Option1 Value', 'Option2 Name', 'Option2 Value', 'Option3 Name', 'Option3 Value',
+                'Variant SKU', 'Variant Grams', 'Variant Inventory Tracker', 'Variant Inventory Qty',
+                'Variant Inventory Policy', 'Variant Fulfillment Service', 'Variant Price', 'Variant Compare At Price',
+                'Variant Requires Shipping', 'Variant Taxable', 'Variant Barcode', 'Image Src', 'Image Position',
+                'Image Alt Text', 'Gift Card', 'SEO Title', 'SEO Description', 'Google Shopping / Google Product Category',
+                'Google Shopping / Gender', 'Google Shopping / Age Group', 'Google Shopping / MPN',
+                'Google Shopping / Condition', 'Google Shopping / Custom Product', 'Variant Image',
+                'Variant Weight Unit', 'Variant Tax Code', 'Cost per item', 'Included / United States',
+                'Price / United States', 'Compare At Price / United States', 'Included / International',
+                'Price / International', 'Compare At Price / International', 'Status'
+            ];
+
+            const rows = [];
+
+            products.forEach(product => {
+                const handle = product.handle || '';
+                const title = product.title || '';
+                const bodyHtml = product.body_html || '';
+                const vendor = product.vendor || '';
+                const productType = product.product_type || '';
+                const tags = formatTags(product.tags);
+                const published = product.published_at ? 'TRUE' : 'FALSE';
+                const status = determineStatus(product.published_at);
+
+                const options = product.options || [];
+                const option1Name = options[0]?.name || '';
+                const option2Name = options[1]?.name || '';
+                const option3Name = options[2]?.name || '';
+
+                const images = product.images || [];
+                const variants = product.variants || [];
+
+                variants.forEach((variant, variantIndex) => {
+                    const row = new Array(headers.length).fill('');
+
+                    // Only fill product-level info for the first variant
+                    if (variantIndex === 0) {
+                        row[headers.indexOf('Handle')] = handle;
+                        row[headers.indexOf('Title')] = title;
+                        row[headers.indexOf('Body (HTML)')] = bodyHtml;
+                        row[headers.indexOf('Vendor')] = vendor;
+                        row[headers.indexOf('Product Category')] = '';
+                        row[headers.indexOf('Type')] = productType;
+                        row[headers.indexOf('Tags')] = tags;
+                        row[headers.indexOf('Published')] = published;
+                        row[headers.indexOf('Option1 Name')] = option1Name;
+                        row[headers.indexOf('Option2 Name')] = option2Name;
+                        row[headers.indexOf('Option3 Name')] = option3Name;
+                        row[headers.indexOf('Gift Card')] = 'FALSE';
+                        row[headers.indexOf('SEO Title')] = `${title} | India D Store`;
+                        row[headers.indexOf('SEO Description')] = `${productType} from ${vendor}.`;
+                        row[headers.indexOf('Google Shopping / Condition')] = 'new';
+                        row[headers.indexOf('Status')] = status;
+
+                        // Add first image if exists
+                        if (images[0]) {
+                            row[headers.indexOf('Image Src')] = images[0].src || '';
+                            row[headers.indexOf('Image Position')] = images[0].position || 1;
+                            row[headers.indexOf('Image Alt Text')] = title;
+                        }
+                    } else {
+                        row[headers.indexOf('Handle')] = handle;
+                    }
+
+                    // Variant-specific data
+                    row[headers.indexOf('Option1 Value')] = variant.option1 || '';
+                    row[headers.indexOf('Option2 Value')] = variant.option2 || '';
+                    row[headers.indexOf('Option3 Value')] = variant.option3 || '';
+                    row[headers.indexOf('Variant SKU')] = variant.sku || '';
+                    row[headers.indexOf('Variant Grams')] = variant.grams || 0;
+                    row[headers.indexOf('Variant Inventory Tracker')] = 'shopify';
+                    row[headers.indexOf('Variant Inventory Qty')] = variant.available ? 10 : 0;
+                    row[headers.indexOf('Variant Inventory Policy')] = 'deny';
+                    row[headers.indexOf('Variant Fulfillment Service')] = 'manual';
+                    row[headers.indexOf('Variant Price')] = variant.price || '';
+                    row[headers.indexOf('Variant Compare At Price')] = variant.compare_at_price || '';
+                    row[headers.indexOf('Variant Requires Shipping')] = variant.requires_shipping ? 'TRUE' : 'FALSE';
+                    row[headers.indexOf('Variant Taxable')] = variant.taxable ? 'TRUE' : 'FALSE';
+                    row[headers.indexOf('Variant Barcode')] = '';
+                    row[headers.indexOf('Variant Weight Unit')] = 'g';
+
+                    if (variant.featured_image) {
+                        row[headers.indexOf('Variant Image')] = variant.featured_image;
+                    }
+
+                    rows.push(row);
+                });
+
+                // Add additional images as separate rows
+                images.slice(1).forEach((image, imgIndex) => {
+                    const row = new Array(headers.length).fill('');
+                    row[headers.indexOf('Handle')] = handle;
+                    row[headers.indexOf('Image Src')] = image.src || '';
+                    row[headers.indexOf('Image Position')] = image.position || (imgIndex + 2);
+                    row[headers.indexOf('Image Alt Text')] = title;
+                    rows.push(row);
+                });
+            });
+
+            // Convert to CSV format
+            const csvRows = [headers];
+            rows.forEach(row => csvRows.push(row));
+
+            return csvRows.map(row =>
+                row.map(cell => {
+                    // Escape quotes and wrap in quotes if contains comma, newline, or quotes
+                    const cellStr = String(cell);
+                    if (cellStr.includes(',') || cellStr.includes('\n') || cellStr.includes('"')) {
+                        return `"${cellStr.replace(/"/g, '""')}"`;
+                    }
+                    return cellStr;
+                }).join(',')
+            ).join('\n');
+        }
+
+        async function fetchProducts() {
+            const urlInput = document.getElementById('urlInput');
+            const fetchBtn = document.getElementById('fetchBtn');
+            const loader = document.getElementById('loader');
+            const fetchBtnText = document.getElementById('fetchBtnText');
+            const downloadSection = document.getElementById('downloadSection');
+
+            if (!urlInput.value.trim()) {
+                showStatus('error', 'Error', 'Please enter a URL');
+                return;
+            }
+
+            // Normalize URL
+            const normalizedUrl = normalizeUrl(urlInput.value);
+            console.log('Normalized URL:', normalizedUrl);
+
+            // Show loading state
+            fetchBtn.disabled = true;
+            loader.style.display = 'inline-block';
+            fetchBtnText.textContent = 'Fetching...';
+            downloadSection.classList.remove('active');
+
+            showStatus('loading', 'Loading', `Fetching products from: ${normalizedUrl}`);
+
+            try {
+                // For local testing, we'll use a proxy or handle CORS differently
+                // In production on Quick, CORS shouldn't be an issue for most Shopify stores
+                const response = await fetch(normalizedUrl);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                productsData = data.products || data;
+
+                if (!Array.isArray(productsData) || productsData.length === 0) {
+                    throw new Error('No products found in the response');
+                }
+
+                // Convert to CSV
+                csvContent = convertToShopifyCSV(productsData);
+
+                // Show success status with product info
+                const productInfoHtml = `
+                    <div class="info-card">
+                        <div class="info-label">Total Products</div>
+                        <div class="info-value">${productsData.length}</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-label">Total Variants</div>
+                        <div class="info-value">${productsData.reduce((sum, p) => sum + (p.variants?.length || 0), 0)}</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-label">Total Images</div>
+                        <div class="info-value">${productsData.reduce((sum, p) => sum + (p.images?.length || 0), 0)}</div>
+                    </div>
+                `;
+
+                showStatus('success', 'Success!', `Successfully fetched and converted ${productsData.length} products`, productInfoHtml);
+                downloadSection.classList.add('active');
+
+            } catch (error) {
+                console.error('Error:', error);
+                let errorMessage = error.message;
+
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Failed to fetch products. This might be due to CORS restrictions. Try using a proxy or ensure the URL allows cross-origin requests.';
+                }
+
+                showStatus('error', 'Error', errorMessage);
+            } finally {
+                fetchBtn.disabled = false;
+                loader.style.display = 'none';
+                fetchBtnText.textContent = 'Fetch Products';
+            }
+        }
+
+        function downloadCSV() {
+            if (!csvContent) {
+                showStatus('error', 'Error', 'No CSV content to download');
+                return;
+            }
+
+            // Create blob and download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+
+            const timestamp = new Date().toISOString().slice(0, 10);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `shopify_products_${timestamp}.csv`);
+            link.style.visibility = 'hidden';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Allow Enter key to trigger fetch
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                fetchProducts();
+            }
+        });
+    </script>
+</body>
+</html>
